@@ -2,7 +2,7 @@
 
 I start with a behavior the maintainer can specify. For example, if one peer cannot report its running queries, should a cluster-wide process list succeed? Once the answer is explicit, a test can distinguish a complete result from a plausible partial one.
 
-I trace the requirement through the components that can change the outcome, then choose the scope of the repair. In Wasmtime, a guard at a fiber handoff sufficed. In DuckDB, expression evaluation and statistics-based rewrites both needed the same NULL semantics. In WasmEdge, preserving constant-stack recursion led to a proposed change to the compiled calling convention. The automated checks below give maintainers a way to revisit those decisions after later changes.
+I trace the requirement through the components that can change the outcome, then choose the scope of the repair. In Wasmtime, a guard at a fiber handoff sufficed. In DuckDB, expression evaluation and statistics-based rewrites both needed the same NULL semantics. In WasmEdge, preserving constant-stack recursion required a change to the calling convention for compiled functions. The automated checks below give maintainers a way to revisit those decisions after later changes.
 
 ## Requirements and regression checks
 
@@ -14,11 +14,13 @@ I trace the requirement through the components that can change the outcome, then
 | Wasmtime fiber ownership | Inject a failure during a fiber handoff and trace which owner can clean up after a trap. | A guard now protects the transfer. The stable WAST regression remains after removal of the temporary fault-injection tests. Both changes merged. [Fix](https://github.com/bytecodealliance/wasmtime/pull/14620) · [Follow-up](https://github.com/bytecodealliance/wasmtime/pull/14681) |
 | Lean 4 proof dependencies | Replace one compiled proof, check downstream declarations, and inspect their transitive axioms. | A local replacement for Lemma 8.6 passed with zero custom axioms. A separate audit for Lemma 10.5 traced an extra assumption to a specific Riesz-transform bound. The tool and both experiment records are public. [Lean Semantic Factory](https://github.com/Byte-Naut/lean-semantic-factory#readme) |
 
-## A repair under review: WasmEdge multi-value tail calls
+## WasmEdge multi-value tail calls
 
 A five-reference return value exposed a conflict between LLVM's calling convention and Wasm's tail-call semantics. Relaxing LLVM's `musttail` requirement let the example compile, but deep recursion then exhausted the stack. A useful regression had to check both compilation and stack use.
 
-I changed compiled calls to pass a caller-owned result buffer through same-type tail calls. The case study records 100,000 recursive hops under a 64 KiB stack limit across AOT, JIT, and LazyJIT. During review, I expanded the fixtures to check nine return values. The PR remains open while upstream reviews the calling convention. [Original experiment](https://github.com/Byte-Naut/systems-work/blob/main/cases/wasmedge-multivalue-tailcalls.md) · [Current patch and review](https://github.com/WasmEdge/WasmEdge/pull/5440)
+I changed same-type tail calls to forward the caller's result buffer. In my tests, 100,000 recursive calls completed under a 64 KiB stack limit in AOT, JIT, and LazyJIT modes. The merged regression checks all nine return values. [Case study](cases/wasmedge-multivalue-tailcalls.md)
+
+WasmEdge merged [#5440](https://github.com/WasmEdge/WasmEdge/pull/5440) on December 16, 2026, and included the fix in [WasmEdge 0.19.0-rc.2](https://github.com/WasmEdge/WasmEdge/releases/tag/0.19.0-rc.2).
 
 ## Further runtime and database work
 
@@ -33,4 +35,4 @@ I changed compiled calls to pass a caller-owned result buffer through same-type 
 - **SQLite data in WebAssembly.** In the tested CLI setting, embedding the database in a Wasm module offered no advantage over external SQLite. The benchmark records loading and instantiation costs. [Benchmark](https://github.com/Byte-Naut/wasm-static-data-sqlite-bench)
 - **CUDA Q/K RMSNorm.** A B200 run across 16 shapes recorded a SOL Score of 0.577614 and Fast₁ of 16/16. [Kernel and recorded result](https://github.com/Byte-Naut/systems-work/blob/main/cases/sol-execbench-rmsnorm.md)
 
-Upstream statuses checked December 11, 2026. [Profile](https://github.com/Byte-Naut) · [Working together](https://github.com/Byte-Naut/systems-work/blob/main/WORKING_TOGETHER.md) · [Contact](mailto:Byte-Naut@proton.me)
+WasmEdge #5440 updated December 17, 2026. Other upstream statuses checked December 11, 2026. [Profile](https://github.com/Byte-Naut) · [Working together](https://github.com/Byte-Naut/systems-work/blob/main/WORKING_TOGETHER.md) · [Contact](mailto:Byte-Naut@proton.me)

@@ -2,7 +2,7 @@
 
 **Contribution:** an internal calling-convention change and regression coverage in [PR #5440](https://github.com/WasmEdge/WasmEdge/pull/5440), addressing [issue #5420](https://github.com/WasmEdge/WasmEdge/issues/5420).
 
-**Status:** open as of 2026-11-01. This page describes the submitted implementation and its recorded validation; it does not claim upstream merge.
+WasmEdge [merged the fix](https://github.com/WasmEdge/WasmEdge/commit/db2c2a76aeb1ac56dafd68cc0166fb11b326b859) on December 16, 2026, and included it in [WasmEdge 0.19.0-rc.2](https://github.com/WasmEdge/WasmEdge/releases/tag/0.19.0-rc.2).
 
 ## Problem
 
@@ -10,27 +10,24 @@ WasmEdge compiled functions with multiple results as direct LLVM structs. Same-t
 
 Relaxing `musttail` to `tail` makes compilation succeed, but loses constant-stack execution: deep indirect or reference tail recursion eventually traps with `CallStackExhausted`. The fix therefore has to satisfy both backend ABI legality and WebAssembly tail-call behavior.
 
-## Proposed change
+## How the fix works
 
 Compiled functions with two or more results return `void` and receive a trailing caller-owned `ValVariant*` result buffer.
 
 - Ordinary calls allocate temporary result storage in the caller's entry block and load values after the call. Direct calls check for a pending exception before reading the buffer.
 - Same-type `musttail` calls forward the incoming buffer directly, so the tail callee writes into the outer caller's storage without growing the native stack.
 - Direct, indirect, reference, import-thunk, and type-wrapper paths use the same convention. Heteromorphic tail calls retain their existing `tail` lowering.
-- The AOT binary version changes from 3 to 4 so binaries using the previous return ABI are rejected explicitly.
+- [AOT binary version 4](https://github.com/WasmEdge/WasmEdge/blob/0.19.0-rc.2/include/aot/version.h) lets the loader reject version 3 binaries that use the earlier calling convention.
 
 This extends the earlier SIMD-lowering work from instruction representation to the compiled-function ABI: the common concern is choosing an LLVM representation that preserves Wasm semantics after target lowering.
 
-## Validation recorded in the PR
+## Regression coverage in 0.19.0-rc.2
 
-The regression covers `return_call`, `return_call_indirect`, and `return_call_ref` with four `i64` results and five `f64`, `v128`, or `funcref` results. It includes ordinary-call consumers, compiled/interpreted cross-module calls, null-reference and table traps, and 100,000 recursive hops.
+The [MultiValueTailCall regression](https://github.com/WasmEdge/WasmEdge/blob/0.19.0-rc.2/test/llvm/LLVMRegressionTest.cpp#L1491) exercises `return_call`, `return_call_indirect`, and `return_call_ref`. It checks nine results after 100,000 recursive calls using fixtures for `i64`, `f64`, `v128`, and `funcref`. It also covers ordinary calls, cross-module calls to compiled and interpreted functions, and traps.
 
-Recorded checks include:
+## Validation during PR review
 
-- the original five-`anyref` reproducer compiles instead of aborting in LLVM;
-- multi-value tail recursion completes under a 64 KiB stack limit in AOT, JIT, and LazyJIT modes;
-- old v3 AOT artifacts fail with the expected version mismatch;
-- 144/144 `wasmedgeLLVMCoreTests` cases and 23/23 `wasmedgeLazyJITTests` cases pass.
+The [PR test record](https://github.com/WasmEdge/WasmEdge/pull/5440) reports that the original five-`anyref` reproducer compiled successfully. Separate runs completed 100,000 recursive calls under a 64 KiB stack limit in AOT, JIT, and LazyJIT modes. The loader rejected a version 3 AOT artifact as expected. The LLVM core suite passed 144 of 144 tests, and the LazyJIT suite passed 23 of 23.
 
 ## Capability record
 
