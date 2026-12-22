@@ -20,7 +20,7 @@ A five-reference return value exposed a conflict between LLVM's calling conventi
 
 I changed same-type tail calls to forward the caller's result buffer. In my tests, 100,000 recursive calls completed under a 64 KiB stack limit in AOT, JIT, and LazyJIT modes. The merged regression checks all nine return values. [Case study](cases/wasmedge-multivalue-tailcalls.md)
 
-WasmEdge merged [#5440](https://github.com/WasmEdge/WasmEdge/pull/5440) on December 16, 2026, and included the fix in [WasmEdge 0.19.0-rc.2](https://github.com/WasmEdge/WasmEdge/releases/tag/0.19.0-rc.2).
+WasmEdge merged [#5440](https://github.com/WasmEdge/WasmEdge/pull/5440) on December 16, 2026, and included the fix in [WasmEdge 0.19.0](https://github.com/WasmEdge/WasmEdge/releases/tag/0.19.0#0190-2026-12-18).
 
 ## Further runtime and database work
 
@@ -35,4 +35,4 @@ WasmEdge merged [#5440](https://github.com/WasmEdge/WasmEdge/pull/5440) on Decem
 - **SQLite data in WebAssembly.** In the tested CLI setting, embedding the database in a Wasm module offered no advantage over external SQLite. The benchmark records loading and instantiation costs. [Benchmark](https://github.com/Byte-Naut/wasm-static-data-sqlite-bench)
 - **CUDA Q/K RMSNorm.** A B200 run across 16 shapes recorded a SOL Score of 0.577614 and Fast₁ of 16/16. [Kernel and recorded result](https://github.com/Byte-Naut/systems-work/blob/main/cases/sol-execbench-rmsnorm.md)
 
-WasmEdge #5440 updated December 17, 2026. Other upstream statuses checked December 11, 2026. [Profile](https://github.com/Byte-Naut) · [Working together](https://github.com/Byte-Naut/systems-work/blob/main/WORKING_TOGETHER.md) · [Contact](mailto:Byte-Naut@proton.me)
+WasmEdge released the fix for #5440 on December 18, 2026. Other upstream statuses checked December 11, 2026. [Profile](https://github.com/Byte-Naut) · [Working together](https://github.com/Byte-Naut/systems-work/blob/main/WORKING_TOGETHER.md) · [Contact](mailto:Byte-Naut@proton.me)
