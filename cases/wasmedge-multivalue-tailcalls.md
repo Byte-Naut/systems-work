@@ -2,7 +2,7 @@
 
 **Contribution:** an internal calling-convention change and regression coverage in [PR #5440](https://github.com/WasmEdge/WasmEdge/pull/5440), addressing [issue #5420](https://github.com/WasmEdge/WasmEdge/issues/5420).
 
-WasmEdge [merged the fix](https://github.com/WasmEdge/WasmEdge/commit/db2c2a76aeb1ac56dafd68cc0166fb11b326b859) on December 16, 2026, and included it in [WasmEdge 0.19.0-rc.2](https://github.com/WasmEdge/WasmEdge/releases/tag/0.19.0-rc.2).
+WasmEdge [merged the fix](https://github.com/WasmEdge/WasmEdge/commit/db2c2a76aeb1ac56dafd68cc0166fb11b326b859) on December 16, 2026, and released it on December 18 in [WasmEdge 0.19.0](https://github.com/WasmEdge/WasmEdge/releases/tag/0.19.0#0190-2026-12-18).
 
 ## Problem
 
@@ -17,13 +17,13 @@ Compiled functions with two or more results return `void` and receive a trailing
 - Ordinary calls allocate temporary result storage in the caller's entry block and load values after the call. Direct calls check for a pending exception before reading the buffer.
 - Same-type `musttail` calls forward the incoming buffer directly, so the tail callee writes into the outer caller's storage without growing the native stack.
 - Direct, indirect, reference, import-thunk, and type-wrapper paths use the same convention. Heteromorphic tail calls retain their existing `tail` lowering.
-- [AOT binary version 4](https://github.com/WasmEdge/WasmEdge/blob/0.19.0-rc.2/include/aot/version.h) lets the loader reject version 3 binaries that use the earlier calling convention.
+- [AOT binary version 4](https://github.com/WasmEdge/WasmEdge/blob/0.19.0/include/aot/version.h) lets the loader reject version 3 binaries that use the earlier calling convention.
 
 This extends the earlier SIMD-lowering work from instruction representation to the compiled-function ABI: the common concern is choosing an LLVM representation that preserves Wasm semantics after target lowering.
 
-## Regression coverage in 0.19.0-rc.2
+## Regression coverage in 0.19.0
 
-The [MultiValueTailCall regression](https://github.com/WasmEdge/WasmEdge/blob/0.19.0-rc.2/test/llvm/LLVMRegressionTest.cpp#L1491) exercises `return_call`, `return_call_indirect`, and `return_call_ref`. It checks nine results after 100,000 recursive calls using fixtures for `i64`, `f64`, `v128`, and `funcref`. It also covers ordinary calls, cross-module calls to compiled and interpreted functions, and traps.
+The [MultiValueTailCall regression](https://github.com/WasmEdge/WasmEdge/blob/0.19.0/test/llvm/LLVMRegressionTest.cpp#L1491) exercises `return_call`, `return_call_indirect`, and `return_call_ref`. It checks nine results after 100,000 recursive calls using fixtures for `i64`, `f64`, `v128`, and `funcref`. It also covers ordinary calls, cross-module calls to compiled and interpreted functions, and traps.
 
 ## Validation during PR review
 
